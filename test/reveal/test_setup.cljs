@@ -24,7 +24,8 @@
   (atom []))
 
 (def config
-  "Behaviour of the stub; tests change this with `reset-reveal!`."
+  "Behaviour of the stub; tests change this with `reset-reveal!`.
+  :init-result is the promise `initialize` returns (default: resolved)."
   (atom {:ready? false :state nil :speaker-notes? false}))
 
 (defn reset-reveal!
@@ -49,7 +50,7 @@
            :initialize     (fn [options]
                              (record! :initialize [options]
                                       :html (.-innerHTML slides-element))
-                             (js/Promise.resolve nil))})
+                             (or (:init-result @config) (js/Promise.resolve nil)))})
 
 (set! (.-RevealNotes js/global) #js {:id "notes-plugin-stub"})
 (set! (.-RevealHighlight js/global) #js {:id "highlight-plugin-stub"})

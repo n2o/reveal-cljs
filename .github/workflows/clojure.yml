@@ -37,6 +37,12 @@ jobs:
 
       - name: Build Project
         run: yarn build
+      - name: Keep only the node_modules files index.html loads
+        working-directory: resources/public
+        run: |
+          tar -cf "$RUNNER_TEMP/assets.tar" $(grep -o 'node_modules/[^"]*' index.html)
+          rm -rf node_modules
+          tar -xf "$RUNNER_TEMP/assets.tar"
 
       - name: Install E2E dependencies
         working-directory: e2e
@@ -78,3 +84,4 @@ jobs:
         uses: JamesIves/github-pages-deploy-action@v4
         with:
           folder: resources/public # The folder the action should deploy.
+          single-commit: true # gh-pages holds only the latest build

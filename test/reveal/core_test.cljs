@@ -133,3 +133,26 @@
            (is (empty? (filter #(= :set-state (:fn %)) @env/calls)))))
         (.catch (fn [e] (is false (str "main failed: " e))))
         (.finally done))))
+
+(deftest main-waits-for-a-running-initialization
+  (testing "a hot reload during the first initialize waits instead of failing"
+    (async done
+      (let [finish-init (atom nil)]
+        (env/reset-reveal! {:init-result (js/Promise. #(reset! finish-init %))})
+        (core/main)
+        (let [reload (core/main)]
+          (-> (js/Promise.resolve)
+              (.then
+               (fn []
+                 (is (= [:initialize] (map :fn @env/calls))
+                     "the reload does not touch reveal.js while it initializes")
+                 (swap! env/config assoc :ready? true :init-result nil)
+                 (@finish-init)
+                 reload))
+              (.then
+               (fn []
+                 (is (= [:initialize :dispatch-event :destroy :initialize :dispatch-event]
+                        (map :fn @env/calls))
+                     "the reload destroys and re-initializes after the first initialize finished")))
+              (.catch (fn [e] (is false (str "main failed: " e))))
+              (.finally done)))))))

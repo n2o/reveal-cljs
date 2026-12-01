@@ -17,3 +17,30 @@
 .mr {
     margin-right: 0.5em;
 }
+
+/* The few grid classes the slides use (12 columns, like Bootstrap) */
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0 -15px;
+}
+
+.col-2 {
+    flex: 0 0 16.666667%;
+}
+
+.col-12 {
+    flex: 0 0 100%;
+}
+
+.offset-2 {
+    margin-left: 16.666667%;
+}
+
+.offset-3 {
+    margin-left: 25%;
+}
+
+.offset-4 {
+    margin-left: 33.333333%;
+}

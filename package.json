@@ -13,7 +13,6 @@
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.3.1",
-    "bootstrap-4-grid": "^3.4.0",
     "reveal.js": "hakimel/reveal.js#6.0.2"
   },
   "devDependencies": {},
