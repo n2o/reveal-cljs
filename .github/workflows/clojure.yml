@@ -1,5 +1,12 @@
 name: Clojure CI
-on: [push]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
 
@@ -23,7 +30,7 @@ jobs:
           cache: "yarn"
 
       - name: Run install
-        run: yarn install
+        run: yarn install --frozen-lockfile
 
       - name: Run tests
         run: yarn test
@@ -42,6 +49,30 @@ jobs:
       - name: Run E2E tests
         working-directory: e2e
         run: npm test
+
+      - uses: actions/upload-artifact@v7
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: site
+          path: resources/public
+          include-hidden-files: true # .nojekyll, else Pages drops node_modules
+          retention-days: 1
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: gh-pages
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: resources/public
 
       - name: Deploy 🚀
         uses: JamesIves/github-pages-deploy-action@v4

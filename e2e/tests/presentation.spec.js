@@ -15,8 +15,8 @@ function trackProblems(page) {
   return problems;
 }
 
-async function openPresentation(page) {
-  await page.goto("/");
+async function openPresentation(page, path = "/") {
+  await page.goto(path);
   await page.waitForFunction(
     () => window.Reveal && window.Reveal.isReady && window.Reveal.isReady()
   );
@@ -36,13 +36,27 @@ test("reveal.js and the plugins are loaded", async ({ page }) => {
     notes: typeof window.RevealNotes,
     highlight: typeof window.RevealHighlight,
     fontAwesome: typeof window.FontAwesome,
+    notesRegistered: window.Reveal.hasPlugin("notes"),
+    highlightRegistered: window.Reveal.hasPlugin("highlight"),
   }));
   expect(globals).toEqual({
     reveal: "function",
     notes: "function",
     highlight: "function",
     fontAwesome: "object",
+    notesRegistered: true,
+    highlightRegistered: true,
   });
+});
+
+test("re-running main (figwheel hot reload) keeps the current slide", async ({ page }) => {
+  const problems = trackProblems(page);
+  await openPresentation(page, "/#/1/1");
+  // clear the hash, so only Reveal.setState can bring us back to 1/1
+  await page.evaluate(() => history.replaceState(null, "", "/"));
+  await page.evaluate(() => reveal.core.main());
+  expect(await page.evaluate(() => window.Reveal.getIndices())).toMatchObject({ h: 1, v: 1 });
+  expect(problems).toEqual([]);
 });
 
 test("the slides from reveal.slides are rendered and known to Reveal", async ({ page }) => {

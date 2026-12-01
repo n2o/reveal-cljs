@@ -13,7 +13,7 @@
                        :progress false
                        :transition "fade"                   ; e.g. none/fade/slide/convex/concave/zoom
                        :slideNumber "c"
-                       :plugins [js/RevealNotes]}))
+                       :plugins [js/RevealNotes js/RevealHighlight]}))
 
 
 ;; -----------------------------------------------------------------------------
@@ -26,10 +26,17 @@
     (join (map #(html %) slides))))
 
 (defn main
-  "Get all slides, set them as innerHTML and reinitialize Reveal.js"
+  "Get all slides, set them as innerHTML and (re)initialize Reveal.js"
   []
-  (set! (.. (gdom/getElement "slides") -innerHTML) (convert))
-  (let [state (and (.isReady js/Reveal) (.getState js/Reveal))]
+  (let [state (when (.isReady js/Reveal)
+                ;; reveal.js can only be initialized again after a destroy.
+                ;; ponytail: the notes plugin has no destroy, so with the
+                ;; speaker view open each reload adds a notes instance (dev
+                ;; only); reload the page if the speaker view acts up
+                (let [state (.getState js/Reveal)]
+                  (.destroy js/Reveal)
+                  state))]
+    (set! (.. (gdom/getElement "slides") -innerHTML) (convert))
     (-> (.initialize js/Reveal options)
         (.then #(when state (.setState js/Reveal state)))
         (.then #(if (.isSpeakerNotes js/Reveal)

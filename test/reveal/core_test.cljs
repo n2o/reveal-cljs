@@ -79,8 +79,9 @@
              (let [opts (first (:args (first inits)))]
                (is (identical? core/options opts)
                    "Reveal gets the options defined in reveal.core")
-               (is (= [(.-RevealNotes js/global)] (vec (.-plugins opts)))
-                   "the notes plugin is registered"))))
+               (is (= [(.-RevealNotes js/global) (.-RevealHighlight js/global)]
+                      (vec (.-plugins opts)))
+                   "the notes and highlight plugins are registered"))))
          )
         (.catch (fn [e] (is false (str "main failed: " e))))
         (.finally done))))
@@ -116,8 +117,8 @@
             (.then
              (fn []
                (let [fns (map :fn @env/calls)]
-                 (is (= [:initialize :set-state :dispatch-event] fns)
-                     "initialize, then setState, then resumed"))
+                 (is (= [:destroy :initialize :set-state :dispatch-event] fns)
+                     "reveal.js must be destroyed before it can be initialized again"))
                (is (identical? state
                                (first (:args (first (filter #(= :set-state (:fn %))
                                                             @env/calls))))))))

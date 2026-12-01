@@ -3,8 +3,8 @@
   under Node.
 
   reveal.core runs `main` as soon as it is loaded and talks to the globals
-  `document`, `window`, `Reveal` and `RevealNotes`. This namespace installs
-  small fakes for them. It must be required BEFORE reveal.core.
+  `document`, `window`, `Reveal`, `RevealNotes` and `RevealHighlight`. This
+  namespace installs small fakes for them. It must be required BEFORE reveal.core.
 
   reveal.js itself is deliberately not involved: `Reveal` is a recording stub,
   so the tests only verify what the wrapper does with it.")
@@ -43,6 +43,7 @@
       #js {:isReady        (fn [] (:ready? @config))
            :getState       (fn [] (:state @config))
            :setState       (fn [state] (record! :set-state [state]))
+           :destroy        (fn [] (record! :destroy []))
            :isSpeakerNotes (fn [] (:speaker-notes? @config))
            :dispatchEvent  (fn [event] (record! :dispatch-event [event]))
            :initialize     (fn [options]
@@ -51,3 +52,4 @@
                              (js/Promise.resolve nil))})
 
 (set! (.-RevealNotes js/global) #js {:id "notes-plugin-stub"})
+(set! (.-RevealHighlight js/global) #js {:id "highlight-plugin-stub"})
