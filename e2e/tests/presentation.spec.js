@@ -15,8 +15,8 @@ function trackProblems(page) {
   return problems;
 }
 
-async function openPresentation(page) {
-  await page.goto("/");
+async function openPresentation(page, path = "/") {
+  await page.goto(path);
   await page.waitForFunction(
     () => window.Reveal && window.Reveal.isReady && window.Reveal.isReady()
   );
@@ -31,18 +31,28 @@ test("loads without errors, missing files or failed requests", async ({ page }) 
 
 test("reveal.js and the plugins are loaded", async ({ page }) => {
   await openPresentation(page);
-  const globals = await page.evaluate(() => ({
-    reveal: typeof window.Reveal,
-    notes: typeof window.RevealNotes,
-    highlight: typeof window.RevealHighlight,
+  const plugins = ["notes", "highlight", "zoom", "search"];
+  const globals = await page.evaluate((plugins) => ({
     fontAwesome: typeof window.FontAwesome,
-  }));
-  expect(globals).toEqual({
-    reveal: "function",
-    notes: "function",
-    highlight: "function",
-    fontAwesome: "object",
-  });
+    plugins: plugins.filter((id) => window.Reveal.hasPlugin(id)),
+  }), plugins);
+  expect(globals).toEqual({ fontAwesome: "object", plugins });
+});
+
+test("re-running main (figwheel hot reload) keeps the current slide", async ({ page }) => {
+  const problems = trackProblems(page);
+  await openPresentation(page);
+  // the second slide of the first vertical stack
+  const h = await page.evaluate(() =>
+    window.Reveal.getHorizontalSlides().findIndex((s) => s.querySelector("section"))
+  );
+  expect(h).toBeGreaterThanOrEqual(0);
+  await page.evaluate((h) => window.Reveal.slide(h, 1), h);
+  // clear the hash, so only Reveal.setState can bring us back
+  await page.evaluate(() => history.replaceState(null, "", "/"));
+  await page.evaluate(() => reveal.core.main());
+  expect(await page.evaluate(() => window.Reveal.getIndices())).toMatchObject({ h, v: 1 });
+  expect(problems).toEqual([]);
 });
 
 test("the slides from reveal.slides are rendered and known to Reveal", async ({ page }) => {

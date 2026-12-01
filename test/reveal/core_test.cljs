@@ -79,8 +79,9 @@
              (let [opts (first (:args (first inits)))]
                (is (identical? core/options opts)
                    "Reveal gets the options defined in reveal.core")
-               (is (= [(.-RevealNotes js/global)] (vec (.-plugins opts)))
-                   "the notes plugin is registered"))))
+               (is (= ["notes" "highlight" "zoom" "search"]
+                      (map #(.-id (if (fn? %) (%) %)) (.-plugins opts)))
+                   "the notes, highlight, zoom and search plugins are registered"))))
          )
         (.catch (fn [e] (is false (str "main failed: " e))))
         (.finally done))))
@@ -116,8 +117,8 @@
             (.then
              (fn []
                (let [fns (map :fn @env/calls)]
-                 (is (= [:initialize :set-state :dispatch-event] fns)
-                     "initialize, then setState, then resumed"))
+                 (is (= [:destroy :initialize :set-state :dispatch-event] fns)
+                     "reveal.js must be destroyed before it can be initialized again"))
                (is (identical? state
                                (first (:args (first (filter #(= :set-state (:fn %))
                                                             @env/calls))))))))
@@ -132,3 +133,35 @@
            (is (empty? (filter #(= :set-state (:fn %)) @env/calls)))))
         (.catch (fn [e] (is false (str "main failed: " e))))
         (.finally done))))
+
+(deftest main-waits-for-a-running-initialization
+  (testing "a hot reload during the first initialize waits instead of failing"
+    (async done
+      (let [finish-init (atom nil)]
+        (env/reset-reveal! {:init-result (js/Promise. #(reset! finish-init %))})
+        (core/main)
+        (let [reload (core/main)]
+          (-> (js/Promise.resolve)
+              (.then
+               (fn []
+                 (is (= [:initialize] (map :fn @env/calls))
+                     "the reload does not touch reveal.js while it initializes")
+                 (swap! env/config assoc :ready? true :init-result nil)
+                 (@finish-init)
+                 reload))
+              (.then
+               (fn []
+                 (is (= [:initialize :dispatch-event :destroy :initialize :dispatch-event]
+                        (map :fn @env/calls))
+                     "the reload destroys and re-initializes after the first initialize finished")))
+              (.catch (fn [e] (is false (str "main failed: " e))))
+              (.finally done)))))))
+
+(deftest init-once-runs-init-only-the-first-time
+  (testing "a hot reload must not run init again for notes, zoom and search"
+    (let [plugin (@#'core/init-once (env/plugin-factory "zoom"))]
+      (doseq [_ (range 2)]
+        (.init plugin js/Reveal))
+      (is (= [["zoom"]] (map :args (filter #(= :plugin-init (:fn %)) @env/calls))))))
+  (testing "highlight stays unwrapped, its init has to color new code blocks"
+    (is (fn? (second (.-plugins core/options))))))

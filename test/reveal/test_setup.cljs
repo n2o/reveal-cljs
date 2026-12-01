@@ -3,8 +3,9 @@
   under Node.
 
   reveal.core runs `main` as soon as it is loaded and talks to the globals
-  `document`, `window`, `Reveal` and `RevealNotes`. This namespace installs
-  small fakes for them. It must be required BEFORE reveal.core.
+  `document`, `window`, `Reveal` and the plugins `RevealNotes`, `RevealHighlight`,
+  `RevealZoom` and `RevealSearch`. This
+  namespace installs small fakes for them. It must be required BEFORE reveal.core.
 
   reveal.js itself is deliberately not involved: `Reveal` is a recording stub,
   so the tests only verify what the wrapper does with it.")
@@ -24,7 +25,8 @@
   (atom []))
 
 (def config
-  "Behaviour of the stub; tests change this with `reset-reveal!`."
+  "Behaviour of the stub; tests change this with `reset-reveal!`.
+  :init-result is the promise `initialize` returns (default: resolved)."
   (atom {:ready? false :state nil :speaker-notes? false}))
 
 (defn reset-reveal!
@@ -43,11 +45,21 @@
       #js {:isReady        (fn [] (:ready? @config))
            :getState       (fn [] (:state @config))
            :setState       (fn [state] (record! :set-state [state]))
+           :destroy        (fn [] (record! :destroy []))
            :isSpeakerNotes (fn [] (:speaker-notes? @config))
            :dispatchEvent  (fn [event] (record! :dispatch-event [event]))
            :initialize     (fn [options]
                              (record! :initialize [options]
                                       :html (.-innerHTML slides-element))
-                             (js/Promise.resolve nil))})
+                             (or (:init-result @config) (js/Promise.resolve nil)))})
 
-(set! (.-RevealNotes js/global) #js {:id "notes-plugin-stub"})
+(defn plugin-factory
+  "Like the reveal.js plugin globals: a function that creates the plugin.
+  Its init is recorded as :plugin-init."
+  [id]
+  (fn [] #js {:id id :init (fn [_] (record! :plugin-init [id]))}))
+
+(set! (.-RevealNotes js/global) (plugin-factory "notes"))
+(set! (.-RevealHighlight js/global) (plugin-factory "highlight"))
+(set! (.-RevealZoom js/global) (plugin-factory "zoom"))
+(set! (.-RevealSearch js/global) (plugin-factory "search"))

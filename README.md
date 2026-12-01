@@ -2,7 +2,7 @@
 
 ![Clojure CI](https://github.com/n2o/reveal-cljs/workflows/Clojure%20CI/badge.svg)
 [![https://github.com/n2o/reveal-cljs/releases](https://img.shields.io/github/release/n2o/reveal-cljs.svg)](https://github.com/n2o/reveal-cljs/releases)
-[![https://github.com/n2o/reveal-cljs/blob/master/LICENSE](https://img.shields.io/github/license/n2o/reveal-cljs.svg)](https://github.com/n2o/reveal-cljs/blob/master/LICENSE)
+[![https://github.com/n2o/reveal-cljs/blob/main/LICENSE](https://img.shields.io/github/license/n2o/reveal-cljs.svg)](https://github.com/n2o/reveal-cljs/blob/main/LICENSE)
 
 Inspired by the great work on [reveal.js](https://github.com/hakimel/reveal.js/)
 and the dislike towards JavaScript, this small project was created to provide a
@@ -23,22 +23,24 @@ browser.
 
 ## Requirements
 
-Tested with AdoptOpenJDK 16, see CI Build Job for more details in the
-environment.
+Tested with Temurin JDK 21 and the Node version from `.nvmrc`, see the
+[CI workflow](.github/workflows/clojure.yml) for details.
 
 A JDK, [Clojure's CLI Tools](https://clojure.org/guides/getting_started) and
-[yarn](https://yarnpkg.com/en/) are necessary to
-build and run the project.
+[Yarn classic (1.x)](https://classic.yarnpkg.com/) are necessary to build and
+run the project. Yarn 2+ ignores `.yarnrc`, so the packages would not end up in
+`resources/public/node_modules`; if your global `yarn` is newer, use
+`npx yarn@1 install`.
 
 ## Usage
 
 Set your desired options in
-[core.cljs](https://github.com/n2o/reveal-cljs/blob/master/src/reveal/core.cljs#L10).
+[core.cljs](https://github.com/n2o/reveal-cljs/blob/main/src/reveal/core.cljs#L10).
 More options can be found
-[here](https://github.com/hakimel/reveal.js#configuration).
+[here](https://revealjs.com/config/).
 
 Create your slides in
-[slides.cljs](https://github.com/n2o/reveal-cljs/blob/master/src/reveal/slides.cljs)
+[slides.cljs](https://github.com/n2o/reveal-cljs/blob/main/src/reveal/slides.cljs)
 and add them to the list in the function `all`.
 
 Then start the development server as seen in the Setup section.
@@ -69,7 +71,7 @@ is all put into one task:
 
     yarn build
 
-Follow the steps on the terminal to find your prepared presentation.
+The finished presentation is in `resources/public`.
 
 ## Run Tests
 
@@ -84,9 +86,9 @@ The browser tests live in a separate npm project `e2e/`, to keep their dependenc
 This project uses external packages, which can be removed by you, since most
 of them are not essential:
 
-- [reveal.js](https://github.com/hakimel/reveal.js) ([MIT License](https://github.com/hakimel/reveal.js/blob/master/LICENSE))
-- [Bootstrap Grid](https://github.com/twbs/bootstrap) ([MIT License](https://github.com/twbs/bootstrap/blob/main/LICENSE))
+- [reveal.js](https://github.com/hakimel/reveal.js) ([MIT License](https://github.com/hakimel/reveal.js/blob/main/LICENSE))
 - [Font-Awesome](https://github.com/FortAwesome/Font-Awesome/tree/master/js-packages/%40fortawesome/fontawesome-free) ([License](https://github.com/FortAwesome/Font-Awesome/blob/master/js-packages/%40fortawesome/fontawesome-free/LICENSE.txt))
+- Fonts in `resources/public/fonts`: Bricolage Grotesque, JetBrains Mono ([SIL Open Font License](https://openfontlicense.org), via [Fontsource](https://fontsource.org))
 - [Clojure](https://clojure.org/) ([EPL-1.0 License](https://opensource.org/licenses/eclipse-1.0.php))
 
 ## License

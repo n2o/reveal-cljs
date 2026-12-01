@@ -1,5 +1,12 @@
 name: Clojure CI
-on: [push]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
 
@@ -23,13 +30,19 @@ jobs:
           cache: "yarn"
 
       - name: Run install
-        run: yarn install
+        run: yarn install --frozen-lockfile
 
       - name: Run tests
         run: yarn test
 
       - name: Build Project
         run: yarn build
+      - name: Keep only the node_modules files index.html loads
+        working-directory: resources/public
+        run: |
+          tar -cf "$RUNNER_TEMP/assets.tar" $(grep -o 'node_modules/[^"]*' index.html)
+          rm -rf node_modules
+          tar -xf "$RUNNER_TEMP/assets.tar"
 
       - name: Install E2E dependencies
         working-directory: e2e
@@ -43,7 +56,32 @@ jobs:
         working-directory: e2e
         run: npm test
 
+      - uses: actions/upload-artifact@v7
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: site
+          path: resources/public
+          include-hidden-files: true # .nojekyll, else Pages drops node_modules
+          retention-days: 1
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: gh-pages
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: resources/public
+
       - name: Deploy 🚀
         uses: JamesIves/github-pages-deploy-action@v4
         with:
           folder: resources/public # The folder the action should deploy.
+          single-commit: true # gh-pages holds only the latest build
