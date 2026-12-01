@@ -24,6 +24,11 @@ jobs:
         uses: DeLaGuardo/setup-clojure@13.7.0
         with:
           cli: latest
+      - uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository
+          key: deps-${{ hashFiles('deps.edn') }}
+          restore-keys: deps-
       - uses: actions/setup-node@v7
         with:
           node-version-file: ".nvmrc"
