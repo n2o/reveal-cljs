@@ -1,6 +1,6 @@
 {
   "name": "reveal-cljs",
-  "version": "1.6.0",
+  "version": "2.0.0",
   "description": "A ClojureScript wrapper for reveal.js",
   "main": "reveal.core",
   "scripts": {
