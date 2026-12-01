@@ -31,31 +31,27 @@ test("loads without errors, missing files or failed requests", async ({ page }) 
 
 test("reveal.js and the plugins are loaded", async ({ page }) => {
   await openPresentation(page);
-  const globals = await page.evaluate(() => ({
-    reveal: typeof window.Reveal,
-    notes: typeof window.RevealNotes,
-    highlight: typeof window.RevealHighlight,
+  const plugins = ["notes", "highlight", "zoom", "search"];
+  const globals = await page.evaluate((plugins) => ({
     fontAwesome: typeof window.FontAwesome,
-    notesRegistered: window.Reveal.hasPlugin("notes"),
-    highlightRegistered: window.Reveal.hasPlugin("highlight"),
-  }));
-  expect(globals).toEqual({
-    reveal: "function",
-    notes: "function",
-    highlight: "function",
-    fontAwesome: "object",
-    notesRegistered: true,
-    highlightRegistered: true,
-  });
+    plugins: plugins.filter((id) => window.Reveal.hasPlugin(id)),
+  }), plugins);
+  expect(globals).toEqual({ fontAwesome: "object", plugins });
 });
 
 test("re-running main (figwheel hot reload) keeps the current slide", async ({ page }) => {
   const problems = trackProblems(page);
-  await openPresentation(page, "/#/1/1");
-  // clear the hash, so only Reveal.setState can bring us back to 1/1
+  await openPresentation(page);
+  // the second slide of the first vertical stack
+  const h = await page.evaluate(() =>
+    window.Reveal.getHorizontalSlides().findIndex((s) => s.querySelector("section"))
+  );
+  expect(h).toBeGreaterThanOrEqual(0);
+  await page.evaluate((h) => window.Reveal.slide(h, 1), h);
+  // clear the hash, so only Reveal.setState can bring us back
   await page.evaluate(() => history.replaceState(null, "", "/"));
   await page.evaluate(() => reveal.core.main());
-  expect(await page.evaluate(() => window.Reveal.getIndices())).toMatchObject({ h: 1, v: 1 });
+  expect(await page.evaluate(() => window.Reveal.getIndices())).toMatchObject({ h, v: 1 });
   expect(problems).toEqual([]);
 });
 

@@ -88,6 +88,7 @@ of them are not essential:
 
 - [reveal.js](https://github.com/hakimel/reveal.js) ([MIT License](https://github.com/hakimel/reveal.js/blob/main/LICENSE))
 - [Font-Awesome](https://github.com/FortAwesome/Font-Awesome/tree/master/js-packages/%40fortawesome/fontawesome-free) ([License](https://github.com/FortAwesome/Font-Awesome/blob/master/js-packages/%40fortawesome/fontawesome-free/LICENSE.txt))
+- Fonts in `resources/public/fonts`: Bricolage Grotesque, JetBrains Mono ([SIL Open Font License](https://openfontlicense.org), via [Fontsource](https://fontsource.org))
 - [Clojure](https://clojure.org/) ([EPL-1.0 License](https://opensource.org/licenses/eclipse-1.0.php))
 
 ## License

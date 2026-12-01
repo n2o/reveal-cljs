@@ -6,14 +6,38 @@
             [reveal.slides :as slides]))
 
 
+(defn- init-once
+  "Create the plugin and let reveal.js run its init only the first time.
+  These plugins add listeners in init that reveal.js' destroy keeps, so every
+  hot reload would stack another set."
+  [factory]
+  (let [^js plugin (factory)
+        init (.-init plugin)
+        done? (atom false)]
+    (set! (.-init plugin) (fn [deck]
+                            (when-not @done?
+                              (reset! done? true)
+                              (.call init plugin deck))))
+    plugin))
+
+(defonce ^:private plugins
+  ;; highlight has to run again on every render, it colors the new code blocks.
+  ;; defonce: after changing this list, reload the page
+  [(init-once js/RevealNotes) js/RevealHighlight (init-once js/RevealZoom) (init-once js/RevealSearch)])
+
+(def ^:private reduce-motion?
+  (and (.-matchMedia js/window)
+       (.-matches (js/matchMedia "(prefers-reduced-motion: reduce)"))))
+
 ;; When changing comments, you manually need to refresh your browser
 (def options (clj->js {:hash true
                        :controls true
                        :controlsTutorial true
                        :progress false
-                       :transition "fade"                   ; e.g. none/fade/slide/convex/concave/zoom
+                       :transition (if reduce-motion? "none" "fade") ; e.g. none/fade/slide/convex/concave/zoom
+                       :autoAnimate (not reduce-motion?)
                        :slideNumber "c"
-                       :plugins [js/RevealNotes js/RevealHighlight]}))
+                       :plugins plugins}))
 
 
 ;; -----------------------------------------------------------------------------
@@ -30,10 +54,7 @@
   [& _]
   (let [slides-html (convert) ; before destroy, so a broken slide leaves the deck running
         state (when (.isReady js/Reveal)
-                ;; reveal.js can only be initialized again after a destroy.
-                ;; ponytail: the notes plugin has no destroy, so with the
-                ;; speaker view open each reload adds a notes instance (dev
-                ;; only); reload the page if the speaker view acts up
+                ;; reveal.js can only be initialized again after a destroy
                 (let [state (.getState js/Reveal)]
                   (.destroy js/Reveal)
                   state))]

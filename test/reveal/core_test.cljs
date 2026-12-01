@@ -79,9 +79,9 @@
              (let [opts (first (:args (first inits)))]
                (is (identical? core/options opts)
                    "Reveal gets the options defined in reveal.core")
-               (is (= [(.-RevealNotes js/global) (.-RevealHighlight js/global)]
-                      (vec (.-plugins opts)))
-                   "the notes and highlight plugins are registered"))))
+               (is (= ["notes" "highlight" "zoom" "search"]
+                      (map #(.-id (if (fn? %) (%) %)) (.-plugins opts)))
+                   "the notes, highlight, zoom and search plugins are registered"))))
          )
         (.catch (fn [e] (is false (str "main failed: " e))))
         (.finally done))))
@@ -156,3 +156,12 @@
                      "the reload destroys and re-initializes after the first initialize finished")))
               (.catch (fn [e] (is false (str "main failed: " e))))
               (.finally done)))))))
+
+(deftest init-once-runs-init-only-the-first-time
+  (testing "a hot reload must not run init again for notes, zoom and search"
+    (let [plugin (@#'core/init-once (env/plugin-factory "zoom"))]
+      (doseq [_ (range 2)]
+        (.init plugin js/Reveal))
+      (is (= [["zoom"]] (map :args (filter #(= :plugin-init (:fn %)) @env/calls))))))
+  (testing "highlight stays unwrapped, its init has to color new code blocks"
+    (is (fn? (second (.-plugins core/options))))))

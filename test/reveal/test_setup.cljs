@@ -3,7 +3,8 @@
   under Node.
 
   reveal.core runs `main` as soon as it is loaded and talks to the globals
-  `document`, `window`, `Reveal`, `RevealNotes` and `RevealHighlight`. This
+  `document`, `window`, `Reveal` and the plugins `RevealNotes`, `RevealHighlight`,
+  `RevealZoom` and `RevealSearch`. This
   namespace installs small fakes for them. It must be required BEFORE reveal.core.
 
   reveal.js itself is deliberately not involved: `Reveal` is a recording stub,
@@ -52,5 +53,13 @@
                                       :html (.-innerHTML slides-element))
                              (or (:init-result @config) (js/Promise.resolve nil)))})
 
-(set! (.-RevealNotes js/global) #js {:id "notes-plugin-stub"})
-(set! (.-RevealHighlight js/global) #js {:id "highlight-plugin-stub"})
+(defn plugin-factory
+  "Like the reveal.js plugin globals: a function that creates the plugin.
+  Its init is recorded as :plugin-init."
+  [id]
+  (fn [] #js {:id id :init (fn [_] (record! :plugin-init [id]))}))
+
+(set! (.-RevealNotes js/global) (plugin-factory "notes"))
+(set! (.-RevealHighlight js/global) (plugin-factory "highlight"))
+(set! (.-RevealZoom js/global) (plugin-factory "zoom"))
+(set! (.-RevealSearch js/global) (plugin-factory "search"))
